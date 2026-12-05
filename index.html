@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tesla Ladeplaner" />
+  <title>Tesla Ladeplaner</title>
+
+  <!-- Inline-SVG-Favicon (Batterie + Ladeblitz + Uhr-Akzent) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322c55e'/%3E%3Cstop offset='100%25' stop-color='%230f5132'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='26' y='52' width='104' height='76' rx='16' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Crect x='134' y='74' width='12' height='32' rx='5' fill='%23ffffff'/%3E%3Cpath d='M84 64L59 95h19l-5 24 26-32H80l4-23z' fill='%23ffffff'/%3E%3Ccircle cx='132' cy='128' r='26' fill='%230d2f1f' stroke='%23ffffff' stroke-width='7'/%3E%3Cpath d='M132 115v13l9 6' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <!-- Wird beim Laden automatisch per 180x180 Offscreen-Canvas als PNG Data-URL gesetzt -->
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+
+  <style>
+    /* =========================================================================
+       Design Tokens: Hell-Modus (Standard) & Dunkel-Modus (System / Manuell)
+       ========================================================================= */
+    :root {
+      color-scheme: light dark;
+
+      /* Hell-Modus (iOS / Apple-inspiriert) */
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --card-elevated: #ffffff;
+      --input-bg: #f3f4f6;
+      --track-bg: #e5e7eb;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --shadow: 0 2px 10px rgba(17, 24, 39, 0.05), 0 1px 2px rgba(17, 24, 39, 0.04);
+      --shadow-seg: 0 1px 4px rgba(17, 24, 39, 0.1);
+
+      --text: #111827;
+      --text-soft: #374151;
+      --muted: #6b7280;
+
+      --green: #16a34a;
+      --green-strong: #15803d;
+      --green-soft: rgba(22, 163, 74, 0.11);
+      --green-border: rgba(22, 163, 74, 0.34);
+      --green-banner-text: #15803d;
+
+      --warn: #d97706;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(217, 119, 6, 0.36);
+      --warn-text: #92400e;
+
+      --danger: #dc2626;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(220, 38, 38, 0.36);
+      --danger-text: #991b1b;
+
+      --mark-80: rgba(17, 24, 39, 0.32);
+      --limit-pin: #111827;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root[data-theme="system"] {
+        --bg: #0d0f12;
+        --card: #161a20;
+        --card-elevated: #1f252e;
+        --input-bg: #0f1217;
+        --track-bg: #262c36;
+        --border: #262c36;
+        --border-strong: #343c49;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+        --shadow-seg: 0 2px 8px rgba(0, 0, 0, 0.42);
+
+        --text: #f3f4f6;
+        --text-soft: #d1d5db;
+        --muted: #9ca3af;
+
+        --green: #22c55e;
+        --green-strong: #4ade80;
+        --green-soft: rgba(34, 197, 94, 0.14);
+        --green-border: rgba(34, 197, 94, 0.36);
+        --green-banner-text: #86efac;
+
+        --warn: #f59e0b;
+        --warn-soft: rgba(245, 158, 11, 0.14);
+        --warn-border: rgba(245, 158, 11, 0.38);
+        --warn-text: #fcd34d;
+
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.15);
+        --danger-border: rgba(239, 68, 68, 0.42);
+        --danger-text: #fca5a5;
+
+        --mark-80: rgba(255, 255, 255, 0.42);
+        --limit-pin: #ffffff;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0d0f12;
+      --card: #161a20;
+      --card-elevated: #1f252e;
+      --input-bg: #0f1217;
+      --track-bg: #262c36;
+      --border: #262c36;
+      --border-strong: #343c49;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+      --shadow-seg: 0 2px 8px rgba(0, 0, 0, 0.42);
+
+      --text: #f3f4f6;
+      --text-soft: #d1d5db;
+      --muted: #9ca3af;
+
+      --green: #22c55e;
+      --green-strong: #4ade80;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --green-border: rgba(34, 197, 94, 0.36);
+      --green-banner-text: #86efac;
+
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --warn-border: rgba(245, 158, 11, 0.38);
+      --warn-text: #fcd34d;
+
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --danger-border: rgba(239, 68, 68, 0.42);
+      --danger-text: #fca5a5;
+
+      --mark-80: rgba(255, 255, 255, 0.42);
+      --limit-pin: #ffffff;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    /* =========================================================================
+       Basis-Reset & Layout
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    body {
+      min-height: 100vh;
+      padding: 16px 14px 48px;
+    }
+
+    .app {
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       Header & App-Icon
+       ========================================================================= */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 2px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .app-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.28);
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .clock-chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-soft);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       Segmented Control (4 Modi)
+       ========================================================================= */
+    .mode-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 4px;
+      box-shadow: var(--shadow);
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 4px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-soft);
+    }
+
+    .mode-btn.active {
+      background: var(--card-elevated);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-seg);
+    }
+
+    /* =========================================================================
+       Karten & Hero-Ergebnis
+       ========================================================================= */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .hero-value {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .hero-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .bolt-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Hinweis- / Warn-Banner */
+    .banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.38;
+      border: 1px solid transparent;
+    }
+
+    .banner svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .banner.success {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: var(--green-banner-text);
+    }
+
+    .banner.warning {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .banner.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    /* =========================================================================
+       Animierter Batteriebalken
+       ========================================================================= */
+    .battery-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .battery-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .battery-track {
+      position: relative;
+      height: 22px;
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .battery-start {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      background: var(--green);
+      transition: width 0.2s ease;
+    }
+
+    .battery-added {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(34, 197, 94, 0.5) 0%,
+        rgba(134, 239, 172, 0.92) 50%,
+        rgba(34, 197, 94, 0.5) 100%
+      );
+      background-size: 200% 100%;
+      animation: chargeFlow 2.6s linear infinite;
+      transition: left 0.2s ease, width 0.2s ease;
+    }
+
+    @keyframes chargeFlow {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .battery-mark-80 {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 80%;
+      width: 1.5px;
+      background: var(--mark-80);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .battery-limit-pin {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2.5px;
+      background: var(--limit-pin);
+      z-index: 3;
+      pointer-events: none;
+      transition: left 0.2s ease;
+    }
+
+    .battery-scale {
+      position: relative;
+      height: 14px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .battery-scale span {
+      position: absolute;
+      top: 0;
+    }
+
+    .battery-scale .s0 { left: 0; }
+    .battery-scale .s80 { left: 80%; transform: translateX(-50%); color: var(--text-soft); }
+    .battery-scale .s100 { right: 0; }
+
+    /* =========================================================================
+       2x2 Kennzahlen-Grid
+       ========================================================================= */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    .stat-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .stat-value.accent {
+      color: var(--green-strong);
+    }
+
+    /* =========================================================================
+       Eingabefelder, Slider & Buttons
+       ========================================================================= */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .controls-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .num-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    .num-pill:focus-within {
+      border-color: var(--green);
+    }
+
+    .num-pill input {
+      width: 40px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .num-pill span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Schnellwahl-Buttons (80 / 90 / 100 %) */
+    .preset-btn {
+      appearance: none;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 9px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .preset-btn.active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green-strong);
+    }
+
+    /* Touch-freundlicher Range-Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track-bg);
+      outline: none;
+      margin: 6px 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--green);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.1);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--green);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    /* Zeit-Zeile (Tag-Auswahl + Uhrzeit) */
+    .time-row {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 8px;
+    }
+
+    .day-segment {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+    }
+
+    .day-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 9px 2px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .day-btn.active {
+      background: var(--card-elevated);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-seg);
+    }
+
+    .time-input {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      padding: 9px 8px;
+      outline: none;
+    }
+
+    .time-input:focus {
+      border-color: var(--green);
+    }
+
+    .now-btn {
+      appearance: none;
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: var(--green-strong);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .now-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hint-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--green-strong);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* =========================================================================
+       Aufklappbare Sektion: Parameter & Kalibrierung
+       ========================================================================= */
+    .accordion {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .accordion-trigger {
+      width: 100%;
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .accordion-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .accordion-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .accordion.open .chevron {
+      transform: rotate(180deg);
+    }
+
+    .accordion-body {
+      border-top: 1px solid var(--border);
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .param-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .param-info label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .param-info span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .param-row .num-pill input {
+      width: 54px;
+    }
+
+    .theme-segment {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      min-width: 174px;
+    }
+
+    .theme-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .theme-btn.active {
+      background: var(--card-elevated);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-seg);
+    }
+
+    .calib-note {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .calib-note strong {
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .accordion-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .save-status {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .save-status.saved {
+      color: var(--green-strong);
+    }
+
+    .reset-btn {
+      appearance: none;
+      background: var(--input-bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--muted);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- Header mit eindeutigem Ladeplaner-Icon (Batterie + Blitz + Uhr) -->
+    <header class="header">
+      <div class="brand">
+        <svg class="app-icon" viewBox="0 0 180 180" aria-hidden="true">
+          <defs>
+            <linearGradient id="appIconGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22c55e" />
+              <stop offset="100%" stop-color="#0f5132" />
+            </linearGradient>
+          </defs>
+          <rect width="180" height="180" rx="40" fill="url(#appIconGrad)" />
+          <!-- Batterie-Korpus -->
+          <rect x="26" y="52" width="104" height="76" rx="16" fill="none" stroke="#ffffff" stroke-width="10" />
+          <!-- Batterie-Pol -->
+          <rect x="134" y="74" width="12" height="32" rx="5" fill="#ffffff" />
+          <!-- Ladeblitz -->
+          <path d="M84 64L59 95h19l-5 24 26-32H80l4-23z" fill="#ffffff" />
+          <!-- Uhr- / Planer-Badge unten rechts -->
+          <circle cx="132" cy="128" r="26" fill="#0d2f1f" stroke="#ffffff" stroke-width="7" />
+          <path d="M132 115v13l9 6" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="title-wrap">
+          <h1 class="title">Tesla Ladeplaner</h1>
+          <div class="subtitle tabular" id="headerSubtitle">Garage · 10 A Schuko · 61,6 kWh nutzbar</div>
+        </div>
+      </div>
+      <div class="clock-chip tabular" id="liveClock">--:--</div>
+    </header>
+
+    <!-- 4-Wege Segmented Control -->
+    <nav class="mode-nav" aria-label="Berechnungsmodus">
+      <button type="button" class="mode-btn active" data-mode="endSoc">End-SoC</button>
+      <button type="button" class="mode-btn" data-mode="finishTime">Wann fertig</button>
+      <button type="button" class="mode-btn" data-mode="plugInTime">Anstecken</button>
+      <button type="button" class="mode-btn" data-mode="startSoc">Start-SoC</button>
+    </nav>
+
+    <!-- Ergebnis-Hero + Batteriebalken + 2x2 Kennzahlen -->
+    <section class="card">
+      <div class="hero-top">
+        <div>
+          <div class="hero-label" id="heroLabel">Ladestand bei Abfahrt</div>
+          <div class="hero-value tabular" id="heroValue">-- %</div>
+          <div class="hero-sub tabular" id="heroSub">&nbsp;</div>
+        </div>
+        <div class="bolt-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L4.09 12.97A1 1 0 004.88 14.5H11L10 22l8.91-10.97a1 1 0 00-.79-1.53H13V2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Dynamisches Hinweis-/Warn-Banner -->
+      <div id="heroBanner" class="banner hidden">
+        <span id="heroBannerIcon"></span>
+        <span id="heroBannerText" class="tabular"></span>
+      </div>
+
+      <!-- Animierter Batteriebalken -->
+      <div class="battery-wrap">
+        <div class="battery-meta tabular">
+          <span id="barLeft">Start: 30 %</span>
+          <span id="barRight">Ziel: 80 %</span>
+        </div>
+        <div class="battery-track">
+          <div class="battery-start" id="barStart" style="width: 30%;"></div>
+          <div class="battery-added" id="barAdded" style="left: 30%; width: 50%;"></div>
+          <div class="battery-mark-80" title="80 % Grenze"></div>
+          <div class="battery-limit-pin hidden" id="barLimitPin" title="Ladelimit"></div>
+        </div>
+        <div class="battery-scale tabular">
+          <span class="s0">0 %</span>
+          <span class="s80">80 %</span>
+          <span class="s100">100 %</span>
+        </div>
+      </div>
+
+      <!-- 2x2 Kennzahlen -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Ladedauer</div>
+          <div class="stat-value tabular" id="statDuration">-- Std. -- Min.</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Geladen (Netto)</div>
+          <div class="stat-value accent tabular" id="statGain">+0 % · 0,0 kWh</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Zähler (Brutto)</div>
+          <div class="stat-value tabular" id="statMeter">~0,0 kWh</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Stromkosten</div>
+          <div class="stat-value tabular" id="statCost">~0,00 €</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Eingabe-Karte -->
+    <section class="card">
+      <!-- Start-SoC (End-SoC, Wann fertig, Anstecken) -->
+      <div class="field-group" id="groupStartSoc">
+        <div class="field-header">
+          <label class="field-label" for="startSocNum" id="labelStartSoc">Start-SoC</label>
+          <div class="num-pill">
+            <input type="number" id="startSocNum" class="tabular" min="0" max="100" step="1" value="30" />
+            <span>%</span>
+          </div>
+        </div>
+        <input type="range" id="startSocSlider" min="0" max="100" step="1" value="30" />
+      </div>
+
+      <!-- Ziel-SoC / Ladelimit -->
+      <div class="field-group" id="groupTargetSoc">
+        <div class="field-header">
+          <label class="field-label" for="targetSocNum" id="labelTargetSoc">Ladelimit</label>
+          <div class="controls-inline">
+            <button type="button" class="preset-btn tabular" data-preset="80">80 %</button>
+            <button type="button" class="preset-btn tabular" data-preset="90">90 %</button>
+            <button type="button" class="preset-btn tabular" data-preset="100">100 %</button>
+            <div class="num-pill">
+              <input type="number" id="targetSocNum" class="tabular" min="1" max="100" step="1" value="100" />
+              <span>%</span>
+            </div>
+          </div>
+        </div>
+        <input type="range" id="targetSocSlider" min="1" max="100" step="1" value="100" />
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Ankunfts- / Startzeit -->
+      <div class="field-group" id="groupArrival">
+        <div class="field-header">
+          <label class="field-label" for="arrivalTime" id="labelArrival">Ankunft / Anstecken</label>
+          <button type="button" class="now-btn" id="btnNow">Jetzt</button>
+        </div>
+        <div class="time-row">
+          <div class="day-segment">
+            <button type="button" class="day-btn" data-arr-day="0">Heute</button>
+            <button type="button" class="day-btn" data-arr-day="1">Morgen</button>
+            <button type="button" class="day-btn" data-arr-day="2">Überm.</button>
+          </div>
+          <input type="time" id="arrivalTime" class="time-input tabular" />
+        </div>
+      </div>
+
+      <!-- Abfahrtszeit -->
+      <div class="field-group" id="groupDeparture">
+        <div class="field-header">
+          <label class="field-label" for="departureTime">Abfahrt</label>
+          <span class="hint-tag hidden" id="autoDayHint">Automatisch auf Folgetag gestellt</span>
+        </div>
+        <div class="time-row">
+          <div class="day-segment">
+            <button type="button" class="day-btn" data-dep-day="0">Heute</button>
+            <button type="button" class="day-btn" data-dep-day="1">Morgen</button>
+            <button type="button" class="day-btn" data-dep-day="2">Überm.</button>
+          </div>
+          <input type="time" id="departureTime" class="time-input tabular" value="06:00" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Aufklappbare Sektion: Parameter & Kalibrierung -->
+    <section class="accordion" id="settingsAccordion">
+      <button type="button" class="accordion-trigger" id="settingsToggle" aria-expanded="false">
+        <div>
+          <div class="accordion-title">Parameter &amp; Kalibrierung</div>
+          <div class="accordion-sub">Erscheinungsbild, Kapazität, Laderaten &amp; Strompreis</div>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div class="accordion-body hidden" id="settingsBody">
+        <!-- Erscheinungsbild (System / Hell / Dunkel) -->
+        <div class="param-row">
+          <div class="param-info">
+            <label>Erscheinungsbild</label>
+            <span>Standard: folgt iOS Hell-/Dunkel-Modus</span>
+          </div>
+          <div class="theme-segment" role="group" aria-label="Erscheinungsbild">
+            <button type="button" class="theme-btn" data-theme-choice="system">System</button>
+            <button type="button" class="theme-btn" data-theme-choice="light">Hell</button>
+            <button type="button" class="theme-btn" data-theme-choice="dark">Dunkel</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="param-row">
+          <div class="param-info">
+            <label for="pCapacity">Nutzbare Akkukapazität (0–100 %)</label>
+            <span>64,5 kWh nominal voll − 2,9 kWh Puffer</span>
+          </div>
+          <div class="num-pill">
+            <input type="number" id="pCapacity" class="tabular" step="0.1" min="20" max="120" />
+            <span>kWh</span>
+          </div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-info">
+            <label for="pRateLow">Laderate 0–80 % SoC</label>
+            <span>Kalibriert aus realen Messungen (10 A / ~222 V)</span>
+          </div>
+          <div class="num-pill">
+            <input type="number" id="pRateLow" class="tabular" step="0.01" min="0.5" max="30" />
+            <span>%/h</span>
+          </div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-info">
+            <label for="pRateHigh">Laderate 80–100 % SoC</label>
+            <span>Inkl. Zell-Balancing am Ladeende</span>
+          </div>
+          <div class="num-pill">
+            <input type="number" id="pRateHigh" class="tabular" step="0.01" min="0.5" max="30" />
+            <span>%/h</span>
+          </div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-info">
+            <label for="pEfficiency">Gesamtwirkungsgrad ab Zähler</label>
+            <span>Netto im Akku im Verhältnis zum Garagenzähler</span>
+          </div>
+          <div class="num-pill">
+            <input type="number" id="pEfficiency" class="tabular" step="0.5" min="50" max="100" />
+            <span>%</span>
+          </div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-info">
+            <label for="pPrice">Strompreis Garage</label>
+            <span>Arbeitspreis am Garagenzähler</span>
+          </div>
+          <div class="num-pill">
+            <input type="number" id="pPrice" class="tabular" step="0.01" min="0" max="2" />
+            <span>€/kWh</span>
+          </div>
+        </div>
+
+        <div class="calib-note">
+          <strong>Kalibrierung Dez 2026:</strong> 61,6 kWh nutzbar · 3,16 %/h bis 80 % · 3,00 %/h über 80 % · 84,5 % Wirkungsgrad ab Zähler · 0,30 €/kWh · 20 Min. Ansteckpuffer.
+        </div>
+
+        <div class="accordion-footer">
+          <span class="save-status" id="saveStatus">Aktiv (Dez-2026-Kalibrierung)</span>
+          <button type="button" class="reset-btn" id="btnReset">Auf Dez-2026-Kalibrierung zurücksetzen</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. iOS Apple-Touch-Icon (180x180 PNG) per Offscreen-Canvas erzeugen
+    // =========================================================================
+    function generateAppleTouchIcon() {
+      try {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // Hintergrund mit grünem/dunkelgrünem Verlauf (iOS rundet selbst ab)
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#22c55e');
+        grad.addColorStop(1, '#0f5132');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Hilfsfunktion für abgerundete Rechtecke
+        function roundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.lineTo(x + w - r, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.closePath();
+        }
+
+        // Batterie-Korpus
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 10;
+        roundRect(26, 52, 104, 76, 16);
+        ctx.stroke();
+
+        // Batterie-Pol
+        ctx.fillStyle = '#ffffff';
+        roundRect(134, 74, 12, 32, 5);
+        ctx.fill();
+
+        // Ladeblitz in der Batterie
+        ctx.beginPath();
+        ctx.moveTo(84, 64);
+        ctx.lineTo(59, 95);
+        ctx.lineTo(78, 95);
+        ctx.lineTo(73, 119);
+        ctx.lineTo(99, 87);
+        ctx.lineTo(80, 87);
+        ctx.closePath();
+        ctx.fill();
+
+        // Uhr- / Planer-Badge unten rechts
+        ctx.beginPath();
+        ctx.arc(132, 128, 26, 0, Math.PI * 2);
+        ctx.fillStyle = '#0d2f1f';
+        ctx.fill();
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Uhrzeiger
+        ctx.beginPath();
+        ctx.moveTo(132, 115);
+        ctx.lineTo(132, 128);
+        ctx.lineTo(141, 134);
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        const link = document.getElementById('appleTouchIcon');
+        if (link) {
+          link.setAttribute('href', canvas.toDataURL('image/png'));
+        }
+      } catch {
+        // Fallback: Inline-SVG-Favicon bleibt aktiv
+      }
+    }
+
+    // =========================================================================
+    // 2. Kalibrierte Standardwerte (v3) & localStorage
+    // =========================================================================
+    const STORAGE_KEY = 'tesla_ladeplaner_v3';
+    const BUFFER_MINUTES = 20;
+
+    const DEFAULT_PARAMS = {
+      capacity: 61.6,   // kWh nutzbar (0-100 %)
+      rateLow: 3.16,    // %/h zwischen 0 % und 80 %
+      rateHigh: 3.00,   // %/h zwischen 80 % und 100 % (inkl. Balancing)
+      efficiency: 84.5, // % Gesamtwirkungsgrad ab Garagenzähler
+      price: 0.30,      // €/kWh
+      theme: 'system'   // 'system' | 'light' | 'dark'
+    };
+
+    function loadParams() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_PARAMS };
+        const p = JSON.parse(raw);
+        return {
+          capacity: Number(p.capacity) > 0 ? Number(p.capacity) : DEFAULT_PARAMS.capacity,
+          rateLow: Number(p.rateLow) > 0 ? Number(p.rateLow) : DEFAULT_PARAMS.rateLow,
+          rateHigh: Number(p.rateHigh) > 0 ? Number(p.rateHigh) : DEFAULT_PARAMS.rateHigh,
+          efficiency: Number(p.efficiency) > 0 && Number(p.efficiency) <= 100 ? Number(p.efficiency) : DEFAULT_PARAMS.efficiency,
+          price: Number(p.price) >= 0 ? Number(p.price) : DEFAULT_PARAMS.price,
+          theme: ['system', 'light', 'dark'].includes(p.theme) ? p.theme : 'system'
+        };
+      } catch {
+        return { ...DEFAULT_PARAMS };
+      }
+    }
+
+    function saveParams(p) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+      } catch {
+        // Ignorieren, falls Speicher blockiert ist
+      }
+    }
+
+    let params = loadParams();
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.themeChoice === theme);
+      });
+    }
+
+    // App-Zustand
+    const initNow = new Date();
+    const state = {
+      mode: 'endSoc',      // 'endSoc' | 'finishTime' | 'plugInTime' | 'startSoc'
+      startSoc: 30,
+      chargeLimit: 100,    // Ladelimit im End-SoC-Modus
+      targetSoc: 80,       // Ziel-SoC in den Modi Wann fertig / Anstecken / Start-SoC
+      arrivalDay: 0,       // 0 = Heute, 1 = Morgen, 2 = Übermorgen
+      arrivalTime: formatHHMM(initNow),
+      departureDay: 1,
+      departureTime: '06:00'
+    };
+
+    // =========================================================================
+    // 3. Exakte 2-Stufen-Rechenlogik (0-80 % vs. 80-100 %)
+    // =========================================================================
+    function hoursBetweenSoc(startSoc, endSoc) {
+      const s = clamp(startSoc, 0, 100);
+      const e = clamp(endSoc, 0, 100);
+      if (e <= s) return 0;
+
+      const lowPct = Math.max(0, Math.min(e, 80) - Math.min(s, 80));
+      const highPct = Math.max(0, Math.max(e, 80) - Math.max(s, 80));
+      return (lowPct / params.rateLow) + (highPct / params.rateHigh);
+    }
+
+    function socAfterHours(startSoc, hours, limitSoc = 100) {
+      const s = clamp(startSoc, 0, 100);
+      const limit = clamp(limitSoc, 0, 100);
+      const h = Math.max(0, hours);
+
+      if (s >= limit || h === 0) {
+        return { endSoc: s, chargeHours: 0, reachedLimitEarly: false };
+      }
+
+      const maxHoursToLimit = hoursBetweenSoc(s, limit);
+      if (h >= maxHoursToLimit) {
+        return {
+          endSoc: limit,
+          chargeHours: maxHoursToLimit,
+          reachedLimitEarly: h > maxHoursToLimit + (1 / 60)
+        };
+      }
+
+      let endSoc = s;
+      if (s < 80) {
+        const hTo80 = (80 - s) / params.rateLow;
+        if (h <= hTo80) {
+          endSoc = s + h * params.rateLow;
+        } else {
+          endSoc = 80 + (h - hTo80) * params.rateHigh;
+        }
+      } else {
+        endSoc = s + h * params.rateHigh;
+      }
+
+      return {
+        endSoc: Math.min(limit, endSoc),
+        chargeHours: h,
+        reachedLimitEarly: false
+      };
+    }
+
+    function requiredStartSoc(targetSoc, hours) {
+      const t = clamp(targetSoc, 0, 100);
+      const h = Math.max(0, hours);
+      if (h === 0) return t;
+
+      if (t > 80) {
+        const hAbove80 = (t - 80) / params.rateHigh;
+        if (h <= hAbove80) {
+          return Math.max(0, t - h * params.rateHigh);
+        }
+        const remBelow80 = h - hAbove80;
+        return Math.max(0, 80 - remBelow80 * params.rateLow);
+      }
+      return Math.max(0, t - h * params.rateLow);
+    }
+
+    // =========================================================================
+    // 4. Hilfsfunktionen (Datum, Formatierung)
+    // =========================================================================
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function formatHHMM(date) {
+      const hh = String(date.getHours()).padStart(2, '0');
+      const mm = String(date.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function buildDate(dayOffset, timeStr) {
+      const now = new Date();
+      const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hh || 0, mm || 0, 0, 0);
+    }
+
+    function formatDayLabel(date) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const diffDays = Math.round((target - today) / 86400000);
+
+      if (diffDays === -1) return 'Gestern';
+      if (diffDays === 0) return 'Heute';
+      if (diffDays === 1) return 'Morgen';
+      if (diffDays === 2) return 'Übermorgen';
+      return date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    }
+
+    function formatDuration(hours) {
+      const totalMins = Math.max(0, Math.round(hours * 60));
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      if (h === 0) return `${m} Min.`;
+      return `${h} Std. ${m} Min.`;
+    }
+
+    function formatDE(num, decimals = 1) {
+      return num.toLocaleString('de-DE', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    // =========================================================================
+    // 5. DOM-Referenzen
+    // =========================================================================
+    const el = {
+      headerSubtitle: document.getElementById('headerSubtitle'),
+      liveClock: document.getElementById('liveClock'),
+      modeBtns: document.querySelectorAll('.mode-btn'),
+
+      heroLabel: document.getElementById('heroLabel'),
+      heroValue: document.getElementById('heroValue'),
+      heroSub: document.getElementById('heroSub'),
+      heroBanner: document.getElementById('heroBanner'),
+      heroBannerIcon: document.getElementById('heroBannerIcon'),
+      heroBannerText: document.getElementById('heroBannerText'),
+
+      barLeft: document.getElementById('barLeft'),
+      barRight: document.getElementById('barRight'),
+      barStart: document.getElementById('barStart'),
+      barAdded: document.getElementById('barAdded'),
+      barLimitPin: document.getElementById('barLimitPin'),
+
+      statDuration: document.getElementById('statDuration'),
+      statGain: document.getElementById('statGain'),
+      statMeter: document.getElementById('statMeter'),
+      statCost: document.getElementById('statCost'),
+
+      groupStartSoc: document.getElementById('groupStartSoc'),
+      labelStartSoc: document.getElementById('labelStartSoc'),
+      startSocNum: document.getElementById('startSocNum'),
+      startSocSlider: document.getElementById('startSocSlider'),
+
+      groupTargetSoc: document.getElementById('groupTargetSoc'),
+      labelTargetSoc: document.getElementById('labelTargetSoc'),
+      targetSocNum: document.getElementById('targetSocNum'),
+      targetSocSlider: document.getElementById('targetSocSlider'),
+      presetBtns: document.querySelectorAll('.preset-btn'),
+
+      groupArrival: document.getElementById('groupArrival'),
+      labelArrival: document.getElementById('labelArrival'),
+      btnNow: document.getElementById('btnNow'),
+      arrDayBtns: document.querySelectorAll('[data-arr-day]'),
+      arrivalTime: document.getElementById('arrivalTime'),
+
+      groupDeparture: document.getElementById('groupDeparture'),
+      autoDayHint: document.getElementById('autoDayHint'),
+      depDayBtns: document.querySelectorAll('[data-dep-day]'),
+      departureTime: document.getElementById('departureTime'),
+
+      settingsAccordion: document.getElementById('settingsAccordion'),
+      settingsToggle: document.getElementById('settingsToggle'),
+      settingsBody: document.getElementById('settingsBody'),
+      themeBtns: document.querySelectorAll('[data-theme-choice]'),
+      pCapacity: document.getElementById('pCapacity'),
+      pRateLow: document.getElementById('pRateLow'),
+      pRateHigh: document.getElementById('pRateHigh'),
+      pEfficiency: document.getElementById('pEfficiency'),
+      pPrice: document.getElementById('pPrice'),
+      saveStatus: document.getElementById('saveStatus'),
+      btnReset: document.getElementById('btnReset')
+    };
+
+    // =========================================================================
+    // 6. UI-Updates & Berechnung
+    // =========================================================================
+    function setBanner(type, text) {
+      if (!type || !text) {
+        el.heroBanner.className = 'banner hidden';
+        return;
+      }
+      el.heroBanner.className = `banner ${type}`;
+      el.heroBannerText.textContent = text;
+      if (type === 'success') {
+        el.heroBannerIcon.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>`;
+      } else {
+        el.heroBannerIcon.innerHTML = `<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`;
+      }
+    }
+
+    function updateBatteryBar(startSoc, endSoc, limitPin = null) {
+      const s = clamp(startSoc, 0, 100);
+      const e = clamp(Math.max(s, endSoc), 0, 100);
+      el.barStart.style.width = `${s}%`;
+      el.barAdded.style.left = `${s}%`;
+      el.barAdded.style.width = `${Math.max(0, e - s)}%`;
+      el.barLeft.textContent = `Start: ${Math.round(s)} %`;
+      el.barRight.textContent = `Ziel: ${Math.round(e)} %`;
+
+      if (limitPin !== null && limitPin < 100) {
+        el.barLimitPin.classList.remove('hidden');
+        el.barLimitPin.style.left = `${clamp(limitPin, 0, 100)}%`;
+      } else {
+        el.barLimitPin.classList.add('hidden');
+      }
+    }
+
+    function updateStats(chargeHours, addedPct) {
+      const pct = Math.max(0, addedPct);
+      const netKwh = (pct / 100) * params.capacity;
+      const meterKwh = netKwh / (params.efficiency / 100);
+      const cost = meterKwh * params.price;
+
+      el.statDuration.textContent = formatDuration(chargeHours);
+      el.statGain.textContent = `+${Math.round(pct)} % · ${formatDE(netKwh, 1)} kWh`;
+      el.statMeter.textContent = `~${formatDE(meterKwh, 1)} kWh`;
+      el.statCost.textContent = `~${formatDE(cost, 2)} €`;
+    }
+
+    function activeTargetValue() {
+      return state.mode === 'endSoc' ? state.chargeLimit : state.targetSoc;
+    }
+
+    function syncControls() {
+      el.headerSubtitle.textContent = `Garage · 10 A Schuko · ${formatDE(params.capacity, 1)} kWh nutzbar`;
+
+      el.modeBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+
+      el.groupStartSoc.classList.toggle('hidden', state.mode === 'startSoc');
+      el.groupArrival.classList.toggle('hidden', state.mode === 'plugInTime');
+      el.groupDeparture.classList.toggle('hidden', state.mode === 'finishTime');
+
+      if (state.mode === 'endSoc') {
+        el.labelStartSoc.textContent = 'Start-SoC';
+        el.labelTargetSoc.textContent = 'Ladelimit';
+        el.labelArrival.textContent = 'Ankunft / Anstecken';
+      } else if (state.mode === 'finishTime') {
+        el.labelStartSoc.textContent = 'Start-SoC';
+        el.labelTargetSoc.textContent = 'Ziel-SoC';
+        el.labelArrival.textContent = 'Startzeit (Anstecken)';
+      } else if (state.mode === 'plugInTime') {
+        el.labelStartSoc.textContent = 'Aktueller SoC';
+        el.labelTargetSoc.textContent = 'Ziel-SoC bei Abfahrt';
+      } else {
+        el.labelTargetSoc.textContent = 'Ziel-SoC bei Abfahrt';
+        el.labelArrival.textContent = 'Ankunft in der Garage';
+      }
+
+      const tVal = activeTargetValue();
+      el.targetSocNum.value = tVal;
+      el.targetSocSlider.value = tVal;
+
+      el.presetBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.preset) === tVal);
+      });
+
+      el.arrDayBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.arrDay) === state.arrivalDay);
+      });
+      el.depDayBtns.forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.depDay) === state.departureDay);
+      });
+    }
+
+    function getTimeWindow(autoAdjust = false) {
+      const arr = buildDate(state.arrivalDay, state.arrivalTime);
+      let dep = buildDate(state.departureDay, state.departureTime);
+      let adjusted = false;
+
+      if (autoAdjust && dep <= arr && state.departureDay === state.arrivalDay && state.departureDay < 2) {
+        state.departureDay = state.arrivalDay + 1;
+        dep = buildDate(state.departureDay, state.departureTime);
+        adjusted = true;
+        el.depDayBtns.forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.depDay) === state.departureDay);
+        });
+      }
+
+      el.autoDayHint.classList.toggle('hidden', !adjusted);
+      return { arr, dep, hours: (dep - arr) / 3600000 };
+    }
+
+    function calculate(autoAdjustDay = false) {
+      syncControls();
+
+      // MODUS 1: End-SoC
+      if (state.mode === 'endSoc') {
+        const { arr, dep, hours } = getTimeWindow(autoAdjustDay);
+        el.heroLabel.textContent = 'Ladestand bei Abfahrt';
+
+        if (hours <= 0) {
+          el.heroValue.textContent = `${state.startSoc} %`;
+          el.heroSub.textContent = 'Abfahrt liegt vor oder auf der Ankunftszeit';
+          setBanner('warning', 'Bitte Abfahrtszeit nach der Ankunft wählen.');
+          updateBatteryBar(state.startSoc, state.startSoc, state.chargeLimit);
+          updateStats(0, 0);
+          return;
+        }
+
+        if (state.startSoc >= state.chargeLimit) {
+          el.heroValue.textContent = `${state.startSoc} %`;
+          el.heroSub.textContent = `Start-SoC (${state.startSoc} %) liegt bereits über/auf dem Ladelimit (${state.chargeLimit} %)`;
+          setBanner('success', 'Kein Nachladen nötig – Ladelimit ist bereits erreicht.');
+          updateBatteryBar(state.startSoc, state.startSoc, state.chargeLimit);
+          updateStats(0, 0);
+          return;
+        }
+
+        const res = socAfterHours(state.startSoc, hours, state.chargeLimit);
+        const endRounded = Math.min(state.chargeLimit, Math.round(res.endSoc));
+        const addedPct = res.endSoc - state.startSoc;
+
+        el.heroValue.textContent = `${endRounded} %`;
+        el.heroSub.textContent = `${formatDayLabel(arr)} ${formatHHMM(arr)} → ${formatDayLabel(dep)} ${formatHHMM(dep)} (${formatDuration(hours)} Standzeit)`;
+
+        if (res.reachedLimitEarly) {
+          const fullDate = new Date(arr.getTime() + res.chargeHours * 3600000);
+          const dayPrefix = formatDayLabel(fullDate) === formatDayLabel(dep) ? '' : `${formatDayLabel(fullDate)}, `;
+          setBanner('success', `Ladelimit (${state.chargeLimit} %) bereits um ${dayPrefix}${formatHHMM(fullDate)} Uhr erreicht.`);
+        } else {
+          setBanner(null, '');
+        }
+
+        updateBatteryBar(state.startSoc, res.endSoc, state.chargeLimit);
+        updateStats(res.chargeHours, addedPct);
+        return;
+      }
+
+      // MODUS 2: Wann fertig
+      if (state.mode === 'finishTime') {
+        el.autoDayHint.classList.add('hidden');
+        const arr = buildDate(state.arrivalDay, state.arrivalTime);
+        el.heroLabel.textContent = 'Voraussichtlich fertig';
+
+        if (state.targetSoc <= state.startSoc) {
+          el.heroValue.textContent = 'Sofort';
+          el.heroSub.textContent = `Ziel (${state.targetSoc} %) ist bereits erreicht`;
+          setBanner('success', 'Kein Nachladen erforderlich.');
+          updateBatteryBar(state.startSoc, state.startSoc);
+          updateStats(0, 0);
+          return;
+        }
+
+        const neededHours = hoursBetweenSoc(state.startSoc, state.targetSoc);
+        const finishDate = new Date(arr.getTime() + neededHours * 3600000);
+
+        el.heroValue.textContent = `${formatHHMM(finishDate)} Uhr`;
+        el.heroSub.textContent = `${formatDayLabel(finishDate)}, ${formatHHMM(finishDate)} Uhr · Dauer: ${formatDuration(neededHours)}`;
+        setBanner(null, '');
+
+        updateBatteryBar(state.startSoc, state.targetSoc);
+        updateStats(neededHours, state.targetSoc - state.startSoc);
+        return;
+      }
+
+      // MODUS 3: Anstecken (Späteste Startzeit + 20 Min. Puffer)
+      if (state.mode === 'plugInTime') {
+        el.autoDayHint.classList.add('hidden');
+        const dep = buildDate(state.departureDay, state.departureTime);
+        el.heroLabel.textContent = 'Spätestens anstecken';
+
+        if (state.targetSoc <= state.startSoc) {
+          el.heroValue.textContent = 'Bereits voll';
+          el.heroSub.textContent = `Aktuell ${state.startSoc} % ≥ Ziel ${state.targetSoc} %`;
+          setBanner('success', 'Kein Laden nötig.');
+          updateBatteryBar(state.startSoc, state.startSoc);
+          updateStats(0, 0);
+          return;
+        }
+
+        const neededHours = hoursBetweenSoc(state.startSoc, state.targetSoc);
+        const latestDate = new Date(dep.getTime() - neededHours * 3600000);
+        const recommendedDate = new Date(latestDate.getTime() - BUFFER_MINUTES * 60000);
+        const now = new Date();
+
+        const recPrefix = formatDayLabel(recommendedDate) === formatDayLabel(latestDate)
+          ? ''
+          : `${formatDayLabel(recommendedDate)}, `;
+
+        el.heroValue.textContent = `${formatHHMM(latestDate)} Uhr`;
+        el.heroSub.textContent = `${formatDayLabel(latestDate)} · Empfohlen (inkl. ${BUFFER_MINUTES} Min. Puffer): ${recPrefix}${formatHHMM(recommendedDate)} Uhr`;
+
+        if (latestDate < now) {
+          const remHours = Math.max(0, (dep - now) / 3600000);
+          const reachable = socAfterHours(state.startSoc, remHours, 100);
+          const missedMins = Math.round((now - latestDate) / 60000);
+          setBanner(
+            'danger',
+            `Späteste Startzeit liegt ${formatDuration(missedMins / 60)} zurück. Bei sofortigem Anstecken sind bis ${formatHHMM(dep)} Uhr noch ca. ${Math.round(reachable.endSoc)} % erreichbar.`
+          );
+        } else if (recommendedDate < now) {
+          setBanner('warning', `Pufferzeit angebrochen – am besten direkt jetzt anstecken, damit ${state.targetSoc} % sicher erreicht werden.`);
+        } else {
+          setBanner(null, '');
+        }
+
+        updateBatteryBar(state.startSoc, state.targetSoc);
+        updateStats(neededHours, state.targetSoc - state.startSoc);
+        return;
+      }
+
+      // MODUS 4: Start-SoC
+      if (state.mode === 'startSoc') {
+        const { arr, dep, hours } = getTimeWindow(autoAdjustDay);
+        el.heroLabel.textContent = 'Mindestens ankommen mit';
+
+        if (hours <= 0) {
+          el.heroValue.textContent = `${state.targetSoc} %`;
+          el.heroSub.textContent = 'Abfahrt liegt vor oder auf der Ankunftszeit';
+          setBanner('warning', 'Bitte Abfahrtszeit nach der Ankunft wählen.');
+          updateBatteryBar(state.targetSoc, state.targetSoc);
+          updateStats(0, 0);
+          return;
+        }
+
+        const minStart = requiredStartSoc(state.targetSoc, hours);
+        const minStartRounded = Math.ceil(minStart);
+        const maxGain = state.targetSoc - minStart;
+        const effectiveHours = hoursBetweenSoc(minStart, state.targetSoc);
+
+        el.heroValue.textContent = `${minStartRounded} %`;
+        el.heroSub.textContent = `Max. +${Math.floor(maxGain)} % nachladbar in ${formatDuration(hours)} (${formatDayLabel(arr)} ${formatHHMM(arr)} → ${formatDayLabel(dep)} ${formatHHMM(dep)})`;
+
+        if (minStart === 0 && hours > effectiveHours + (1 / 60)) {
+          setBanner('success', `Zeitfenster reicht locker – selbst ab 0 % sind ${state.targetSoc} % problemlos schaffbar.`);
+        } else if (minStartRounded >= state.targetSoc - 3) {
+          setBanner('warning', 'Sehr kurzes Zeitfenster – an 10 A Schuko lässt sich in dieser Zeit kaum nachladen.');
+        } else {
+          setBanner(null, '');
+        }
+
+        updateBatteryBar(minStart, state.targetSoc);
+        updateStats(effectiveHours, maxGain);
+      }
+    }
+
+    // =========================================================================
+    // 7. Event-Listener & Initialisierung
+    // =========================================================================
+    el.modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        calculate(true);
+      });
+    });
+
+    el.startSocSlider.addEventListener('input', e => {
+      state.startSoc = Number(e.target.value);
+      el.startSocNum.value = state.startSoc;
+      calculate(false);
+    });
+
+    el.startSocNum.addEventListener('input', e => {
+      const v = clamp(Number(e.target.value) || 0, 0, 100);
+      state.startSoc = v;
+      el.startSocSlider.value = v;
+      calculate(false);
+    });
+
+    function setTargetOrLimit(val) {
+      const v = clamp(val, 1, 100);
+      if (state.mode === 'endSoc') {
+        state.chargeLimit = v;
+      } else {
+        state.targetSoc = v;
+      }
+      el.targetSocSlider.value = v;
+      el.targetSocNum.value = v;
+      calculate(false);
+    }
+
+    el.targetSocSlider.addEventListener('input', e => setTargetOrLimit(Number(e.target.value)));
+    el.targetSocNum.addEventListener('input', e => setTargetOrLimit(Number(e.target.value) || 1));
+    el.presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => setTargetOrLimit(Number(btn.dataset.preset)));
+    });
+
+    el.arrDayBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.arrivalDay = Number(btn.dataset.arrDay);
+        calculate(true);
+      });
+    });
+
+    el.arrivalTime.addEventListener('input', e => {
+      state.arrivalTime = e.target.value;
+      calculate(true);
+    });
+
+    el.btnNow.addEventListener('click', () => {
+      const now = new Date();
+      state.arrivalDay = 0;
+      state.arrivalTime = formatHHMM(now);
+      el.arrivalTime.value = state.arrivalTime;
+      calculate(true);
+    });
+
+    el.depDayBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.departureDay = Number(btn.dataset.depDay);
+        calculate(false);
+      });
+    });
+
+    el.departureTime.addEventListener('input', e => {
+      state.departureTime = e.target.value;
+      calculate(true);
+    });
+
+    // Akkordeon: Parameter & Kalibrierung
+    el.settingsToggle.addEventListener('click', () => {
+      const isOpen = el.settingsAccordion.classList.toggle('open');
+      el.settingsBody.classList.toggle('hidden', !isOpen);
+      el.settingsToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    // Erscheinungsbild (System / Hell / Dunkel)
+    el.themeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        params.theme = btn.dataset.themeChoice;
+        applyTheme(params.theme);
+        saveParams(params);
+        el.saveStatus.textContent = 'Erscheinungsbild gespeichert';
+        el.saveStatus.className = 'save-status saved';
+      });
+    });
+
+    function populateParamInputs() {
+      el.pCapacity.value = params.capacity;
+      el.pRateLow.value = params.rateLow;
+      el.pRateHigh.value = params.rateHigh;
+      el.pEfficiency.value = params.efficiency;
+      el.pPrice.value = params.price.toFixed(2);
+    }
+
+    function onParamInput() {
+      const cap = parseFloat(el.pCapacity.value);
+      const rLow = parseFloat(el.pRateLow.value);
+      const rHigh = parseFloat(el.pRateHigh.value);
+      const eff = parseFloat(el.pEfficiency.value);
+      const pr = parseFloat(el.pPrice.value);
+
+      if (cap > 0) params.capacity = cap;
+      if (rLow > 0) params.rateLow = rLow;
+      if (rHigh > 0) params.rateHigh = rHigh;
+      if (eff > 0 && eff <= 100) params.efficiency = eff;
+      if (pr >= 0) params.price = pr;
+
+      saveParams(params);
+      el.saveStatus.textContent = 'Änderungen gespeichert';
+      el.saveStatus.className = 'save-status saved';
+      calculate(false);
+    }
+
+    [el.pCapacity, el.pRateLow, el.pRateHigh, el.pEfficiency, el.pPrice].forEach(inp => {
+      inp.addEventListener('input', onParamInput);
+    });
+
+    el.btnReset.addEventListener('click', () => {
+      params = { ...DEFAULT_PARAMS };
+      saveParams(params);
+      applyTheme(params.theme);
+      populateParamInputs();
+      el.saveStatus.textContent = 'Auf Dez-2026-Kalibrierung zurückgesetzt';
+      el.saveStatus.className = 'save-status saved';
+      calculate(false);
+    });
+
+    function updateClock() {
+      el.liveClock.textContent = `${formatHHMM(new Date())} Uhr`;
+    }
+
+    // Start
+    generateAppleTouchIcon();
+    applyTheme(params.theme);
+    el.arrivalTime.value = state.arrivalTime;
+    el.departureTime.value = state.departureTime;
+    populateParamInputs();
+    updateClock();
+    calculate(true);
+    setInterval(updateClock, 15000);
+  </script>
+</body>
+</html>
